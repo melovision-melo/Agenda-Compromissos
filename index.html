@@ -40,10 +40,19 @@ dialog form{display:grid;gap:10px}dialog::backdrop{background:#0007}
 .fab{position:fixed;right:18px;bottom:18px;width:56px;height:56px;border-radius:50%;border:0;background:var(--p);color:#fff;font-size:2rem;box-shadow:0 4px 14px #0004;cursor:pointer}
 .sel{display:flex;gap:6px}.mini{border:0;background:#e0e7ff;color:#1e40af;border-radius:8px;width:40px;font-size:1.1rem;font-weight:700;cursor:pointer}
 .cat{background:#fef3c7;color:#92400e}
-.hide{display:none!important}.note{font-size:.8rem;color:#64748b;margin-top:8px}
+.hide{display:none!important}
+#login{position:fixed;inset:0;z-index:99;background:linear-gradient(135deg,#1e40af,#2563eb);display:flex;align-items:center;justify-content:center;padding:16px}
+.lbox{background:#fff;border-radius:16px;padding:24px;width:min(360px,100%);display:grid;gap:12px;box-shadow:0 10px 40px #0006}.note{font-size:.8rem;color:#64748b;margin-top:8px}
 </style></head><body>
+<div id="login" class="hide">
+ <form id="fl" class="lbox"><div style="font-size:2.4rem;text-align:center">📅</div><h2 style="margin:4px 0 12px;text-align:center;text-transform:none;font-size:1.3rem;color:#1e293b">Meus Compromissos</h2>
+  <input id="lu" placeholder="Usuário" autocomplete="username" required>
+  <div class="sel"><input id="lp" type="password" placeholder="Senha" autocomplete="current-password" required><button type="button" class="mini" id="eye" title="Mostrar senha">👁</button></div>
+  <label style="font-size:.85rem;display:flex;gap:6px;align-items:center"><input type="checkbox" id="lk" style="width:auto" checked> Manter conectado neste aparelho</label>
+  <div id="le" style="color:#b91c1c;font-size:.85rem;min-height:1.2em"></div>
+  <button class="btn p" id="lb" style="padding:12px">Entrar</button></form></div>
 <header><div class="top">
- <div><h1>📅 Meus Compromissos</h1><div id="st">Conectando...</div><button class="btn" id="bell" style="margin-top:6px;padding:5px 10px;font-size:.8rem">🔔 Ativar avisos neste aparelho</button></div>
+ <div><h1>📅 Meus Compromissos</h1><div id="st">Conectando...</div><button class="btn" id="out" style="margin-top:6px;padding:5px 10px;font-size:.8rem">🚪 Sair</button> <button class="btn" id="bell" style="margin-top:6px;padding:5px 10px;font-size:.8rem">🔔 Ativar avisos neste aparelho</button></div>
  <div style="text-align:right"><div id="clock">00:00:00</div><div id="dateTxt"></div></div>
 </div></header>
 <div class="main-tabs"><button id="tA" class="on">📅 Agenda</button><button id="tR">🔁 Recorrentes</button></div>
@@ -91,7 +100,7 @@ dialog form{display:grid;gap:10px}dialog::backdrop{background:#0007}
 </form></dialog>
 
 <script>
-const API='https://script.google.com/macros/s/AKfycbwX29XKbPO0L9RUYmzcH-eXSqO230UFENGTt8pRtdoBE66z9dbTlrJVqtoOMaznuIjB/exec';
+const API='https://script.google.com/macros/s/AKfycbwkyioqEWV_BKtzrBJhli7YfRb5miEeYTzgZTb1F1Rg8KnCpT2xuvi1379e1wHh-uo6/exec';
 const DEMO=API.indexOf('COLE_AQUI')>=0; // sem URL do Apps Script: modo demonstração (salva só neste navegador)
 const LS={g:()=>JSON.parse(localStorage.getItem('demo')||'{"agenda":[],"rec":[],"concl":[],"listas":{"tipos":[],"cats":[]}}'),s:o=>localStorage.setItem('demo',JSON.stringify(o))};
 function mock(b){const o=LS.g();
@@ -105,10 +114,15 @@ function mock(b){const o=LS.g();
   if(b.acao==='editar'){const i=arr.findIndex(y=>y.linha==b.linha);if(i>=0)arr[i]=x}
   else{x.linha=Date.now();arr.push(x)}}
  LS.s(o);return {ok:true}}
-async function apiGet(){if(DEMO)return mock();const r=await fetch(API);return await r.json()}
+let TOKEN=localStorage.getItem('tok')||sessionStorage.getItem('tok')||'';
+function mostrarLogin(msg){$('login').classList.remove('hide');$('le').textContent=msg||'';$('lu').focus()}
+function sair(msg){TOKEN='';localStorage.removeItem('tok');sessionStorage.removeItem('tok');mostrarLogin(msg)}
+async function rawPost(b){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)});return await r.json()}
+async function apiGet(){if(DEMO)return mock();return await apiPost({acao:'listar'})}
 async function apiPost(b){if(DEMO)return mock(b);
- const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)});
- const j=await r.json();if(!j||!j.ok)throw new Error('resposta inválida');return j}
+ const j=await rawPost({...b,token:TOKEN});
+ if(j&&j.erro==='auth'){sair('Sessão expirada. Entre novamente.');throw new Error('sessão expirada')}
+ if(!j||!j.ok)throw new Error('resposta inválida');return j}
 let TIPOS=['Reunião','Médico','Dentista','Aula','Pessoal','Conta','Outro'],CATS=['Compras','Restaurante','Combustível','Escola','Moradia','Saúde','Lazer','Outros'];
 let DATA=[],REC=[],DONE=new Set(),view='dia',tab='A',sel=iso(new Date()),cur=new Date(),editing=null,editingR=null,MAP={};
 const $=id=>document.getElementById(id);
@@ -243,5 +257,16 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button.m
  else{const sel=$(l),v=sel.value,lista=l=='rc'?'cats':'tipos';if(!v||!confirm('Remover "'+v+'" da lista? (os registros antigos não mudam)'))return;
   const L=lista=='tipos'?TIPOS:CATS;L.splice(L.indexOf(v),1);fillSel();
   apiPost({acao:'lista',lista:lista,op:'del',valor:v}).catch(()=>{})}});
-fillSel();load();
+$('eye').onclick=()=>{$('lp').type=$('lp').type=='password'?'text':'password'};
+$('out').onclick=async()=>{if(DEMO)return;try{await rawPost({acao:'sair',token:TOKEN})}catch(e){}sair('')};
+$('fl').onsubmit=async ev=>{ev.preventDefault();$('lb').disabled=true;$('le').textContent='Entrando...';
+ try{const j=await rawPost({acao:'login',usuario:$('lu').value,senha:$('lp').value});
+  if(j.ok){TOKEN=j.token;(($('lk').checked?localStorage:sessionStorage)).setItem('tok',TOKEN);$('lp').value='';$('login').classList.add('hide');load()}
+  else $('le').textContent=j.msg||'Não foi possível entrar.'}
+ catch(e){$('le').textContent='Sem conexão com o servidor.'}
+ $('lb').disabled=false};
+fillSel();
+if(DEMO){$('out').classList.add('hide');load()}
+else if(TOKEN){load()}
+else mostrarLogin('');
 </script></body></html>
