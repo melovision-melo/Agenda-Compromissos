@@ -40,6 +40,22 @@ dialog form{display:grid;gap:10px}dialog::backdrop{background:#0007}
 .fab{position:fixed;right:18px;bottom:18px;width:56px;height:56px;border-radius:50%;border:0;background:var(--p);color:#fff;font-size:2rem;box-shadow:0 4px 14px #0004;cursor:pointer}
 .sel{display:flex;gap:6px}.mini{border:0;background:#e0e7ff;color:#1e40af;border-radius:8px;width:40px;font-size:1.1rem;font-weight:700;cursor:pointer}
 .cat{background:#fef3c7;color:#92400e}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 4px #0001;border-top:4px solid var(--c,#2563eb)}
+.kpi b{display:block;font-size:1.9rem;line-height:1.1}.kpi span{font-size:.8rem;color:#64748b}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.dc{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 4px #0001}
+.dc h3{margin:0 0 10px;font-size:.95rem;color:#334155}
+.donut{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.leg{display:grid;gap:5px;font-size:.85rem}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.hb{display:grid;grid-template-columns:90px 1fr 28px;gap:8px;align-items:center;font-size:.82rem;margin:6px 0}
+.hb div.t{background:#eef2f7;border-radius:6px;height:14px;overflow:hidden}.hb div.t i{display:block;height:100%;border-radius:6px;transition:width .6s}
+.cols{display:flex;gap:4px;align-items:flex-end;height:140px;padding-top:8px}
+.cols div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:.65rem;color:#64748b;min-width:0}
+.cols div i{display:block;width:100%;max-width:34px;border-radius:6px 6px 0 0;background:linear-gradient(#60a5fa,#2563eb);transition:height .6s;min-height:2px}
+.cols div em{font-style:normal;margin-bottom:2px;font-weight:700;color:#334155}
+.ring{position:relative;width:130px;height:130px}.ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:800}
+.mini2{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #eef2f7;font-size:.85rem}.mini2 b{min-width:84px;color:#2563eb}
 .hide{display:none!important}
 #login{position:fixed;inset:0;z-index:99;background:linear-gradient(135deg,#1e40af,#2563eb);display:flex;align-items:center;justify-content:center;padding:16px}
 .lbox{background:#fff;border-radius:16px;padding:24px;width:min(360px,100%);display:grid;gap:12px;box-shadow:0 10px 40px #0006}.note{font-size:.8rem;color:#64748b;margin-top:8px}
@@ -55,7 +71,7 @@ dialog form{display:grid;gap:10px}dialog::backdrop{background:#0007}
  <div><h1>📅 Meus Compromissos</h1><div id="st">Conectando...</div><button class="btn" id="out" style="margin-top:6px;padding:5px 10px;font-size:.8rem">🚪 Sair</button> <button class="btn" id="bell" style="margin-top:6px;padding:5px 10px;font-size:.8rem">🔔 Ativar avisos neste aparelho</button></div>
  <div style="text-align:right"><div id="clock">00:00:00</div><div id="dateTxt"></div></div>
 </div></header>
-<div class="main-tabs"><button id="tA" class="on">📅 Agenda</button><button id="tR">🔁 Recorrentes</button></div>
+<div class="main-tabs"><button id="tA" class="on">📅 Agenda</button><button id="tR">🔁 Recorrentes</button><button id="tD">📊 Dashboard</button></div>
 
 <main id="vA">
  <section class="box"><div class="cal-h"><button id="pm">‹</button><span id="mes"></span><button id="nm">›</button></div>
@@ -72,6 +88,11 @@ dialog form{display:grid;gap:10px}dialog::backdrop{background:#0007}
  <section class="box"><h3 style="margin-top:0">🔁 Compromissos recorrentes</h3>
   <div class="note" style="margin:0 0 10px">Ex.: condomínio todo dia 10, aula toda terça. Eles se repetem sozinhos no calendário e geram aviso 2h antes, repetindo até você concluir.</div>
   <div id="listR"></div></section>
+</main>
+<main id="vD" class="hide" style="grid-template-columns:1fr">
+ <section class="box" style="background:none;box-shadow:none;padding:0">
+  <div class="bar" id="perBar"><button data-p="mes" class="on">Este mês</button><button data-p="30p">Próximos 30 dias</button><button data-p="30a">Últimos 30 dias</button><button data-p="ano">Este ano</button></div>
+  <div id="dash"></div></section>
 </main>
 <button class="fab" id="add" title="Novo">+</button>
 
@@ -183,7 +204,7 @@ function render(){
  dias.forEach(s=>{const l=itens(s).filter(e=>(e.titulo+e.tipo+(e.obs||'')).toLowerCase().includes(q));
   if(view!='dia'&&!l.length)return;if(l.length)any=true;h+='<h2>'+fmt(s)+'</h2>'+l.map(card).join('')});
  $('list').innerHTML=h+(any?'':'<div class="empty">Nenhum compromisso aqui.</div>');
- calendar();renderR()}
+ calendar();renderR();if(tab=='D')renderD()}
 function renderR(){
  $('listR').innerHTML=REC.length?REC.map(r=>{const f=String(r.freq).toLowerCase();
   const quando=f.startsWith('men')?'Todo dia '+r.dia:f.startsWith('sem')?'Toda '+['domingo','segunda','terça','quarta','quinta','sexta','sábado'][r.dia]:f.startsWith('anu')?'Todo ano em '+r.dia:'Todo dia';
@@ -229,8 +250,8 @@ document.addEventListener('click',async ev=>{
   if(confirm('Excluir este compromisso?'))await post({acao:'excluir',linha:it.linha})}});
 document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{view=b.dataset.v;setTab();render()});
 $('add').onclick=()=>tab=='A'?openForm():openR();
-function setMain(t){tab=t;$('vA').classList.toggle('hide',t!='A');$('vR').classList.toggle('hide',t!='R');$('tA').classList.toggle('on',t=='A');$('tR').classList.toggle('on',t=='R')}
-$('tA').onclick=()=>setMain('A');$('tR').onclick=()=>setMain('R');
+function setMain(t){tab=t;$('vD').classList.toggle('hide',t!='D');$('tD').classList.toggle('on',t=='D');$('add').classList.toggle('hide',t=='D');if(t=='D')renderD();$('vA').classList.toggle('hide',t!='A');$('vR').classList.toggle('hide',t!='R');$('tA').classList.toggle('on',t=='A');$('tR').classList.toggle('on',t=='R')}
+$('tD').onclick=()=>setMain('D');$('tA').onclick=()=>setMain('A');$('tR').onclick=()=>setMain('R');
 $('q').oninput=render;
 $('pm').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);calendar()};
 $('nm').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);calendar()};
@@ -265,6 +286,53 @@ $('fl').onsubmit=async ev=>{ev.preventDefault();$('lb').disabled=true;$('le').te
   else $('le').textContent=j.msg||'Não foi possível entrar.'}
  catch(e){$('le').textContent='Sem conexão com o servidor.'}
  $('lb').disabled=false};
+
+// ===== Dashboard =====
+let PER='mes';
+const PAL=['#2563eb','#f59e0b','#16a34a','#dc2626','#9333ea','#0891b2','#db2777','#64748b'];
+function rangeD(p){const n=new Date(),y=n.getFullYear(),m=n.getMonth();
+ if(p=='mes')return[iso(new Date(y,m,1)),iso(new Date(y,m+1,0))];
+ if(p=='30p')return[hoje(),addDias(hoje(),30)];
+ if(p=='30a')return[addDias(hoje(),-30),hoje()];
+ return[y+'-01-01',y+'-12-31']}
+function listD(){const[a,b]=rangeD(PER),o=[];for(let s=a;s<=b;s=addDias(s,1))itens(s).forEach(i=>o.push(i));return o}
+function donutSVG(parts,total,center){const R=52,C=2*Math.PI*R;let off=0,s='<svg viewBox="0 0 130 130" width="130" height="130"><circle cx="65" cy="65" r="'+R+'" fill="none" stroke="#eef2f7" stroke-width="16"/>';
+ parts.forEach(p=>{const len=total?C*p.v/total:0;s+=`<circle cx="65" cy="65" r="${R}" fill="none" stroke="${p.c}" stroke-width="16" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 65 65)"/>`;off+=len});
+ return s+`<text x="65" y="71" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">${center}</text></svg>`}
+function hbars(map,empty){const e=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,8);if(!e.length)return'<div class="empty">'+empty+'</div>';const mx=e[0][1];
+ return e.map(([k,v],i)=>`<div class="hb"><span title="${esc(k)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><div class="t"><i style="width:${v/mx*100}%;background:${PAL[i%PAL.length]}"></i></div><b>${v}</b></div>`).join('')}
+function colsChart(labels,vals){const mx=Math.max(1,...vals);return'<div class="cols">'+vals.map((v,i)=>`<div><em>${v||''}</em><i style="height:${v/mx*100}%"></i>${labels[i]}</div>`).join('')+'</div>'}
+function renderD(){
+ const L=listD(),now=new Date(),tot=L.length;
+ const st=i=>{if(i.feito)return'c';const[h,m]=(i.hora||'00:00').split(':').map(Number),[y,mo,d]=i.data.split('-').map(Number);return new Date(y,mo-1,d,h,m)<now?'a':'p'};
+ let c=0,a=0,p=0,rec=0;L.forEach(i=>{const s=st(i);if(s=='c')c++;else if(s=='a')a++;else p++;if(i.rec)rec++});
+ const porTipo={},porCat={},porTit={},sem=[0,0,0,0,0,0,0];
+ L.forEach(i=>{porTipo[i.tipo]=(porTipo[i.tipo]||0)+1;if(i.rec)porCat[i.cat||'Sem categoria']=(porCat[i.cat||'Sem categoria']||0)+1;porTit[i.titulo]=(porTit[i.titulo]||0)+1;sem[new Date(i.data+'T12:00').getDay()]++});
+ const tipos=Object.entries(porTipo).sort((x,y)=>y[1]-x[1]).map(([k,v],i)=>({k,v,c:PAL[i%PAL.length]}));
+ let tl,tv;
+ if(PER=='ano'){tl=['J','F','M','A','M','J','J','A','S','O','N','D'];tv=Array(12).fill(0);L.forEach(i=>tv[+i.data.slice(5,7)-1]++)}
+ else{const[a0,b0]=rangeD(PER);tl=[];tv=[];for(let s=a0;s<=b0;s=addDias(s,1)){tl.push(s.slice(8));tv.push(L.filter(i=>i.data==s).length)}}
+ const pct=tot?Math.round(c/tot*100):0;
+ const prox=[];for(let k=0;k<=7&&prox.length<8;k++){const s=addDias(hoje(),k);itens(s).filter(i=>!i.feito).forEach(i=>prox.push(i))}
+ const nomes=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+ $('dash').innerHTML=`
+ <div class="kpis">
+  <div class="kpi" style="--c:#2563eb"><b>${tot}</b><span>Compromissos no período</span></div>
+  <div class="kpi" style="--c:#16a34a"><b>${c}</b><span>✅ Concluídos</span></div>
+  <div class="kpi" style="--c:#f59e0b"><b>${p}</b><span>⏳ Pendentes</span></div>
+  <div class="kpi" style="--c:#dc2626"><b>${a}</b><span>⚠️ Sem conclusão (passados)</span></div>
+  <div class="kpi" style="--c:#9333ea"><b>${rec}</b><span>🔁 Recorrentes</span></div></div>
+ <div class="dg">
+  <div class="dc"><h3>Por tipo</h3>${tot?`<div class="donut">${donutSVG(tipos.map(t=>({v:t.v,c:t.c})),tot,tot)}<div class="leg">${tipos.map(t=>`<div><i style="background:${t.c}"></i>${esc(t.k)} · <b>${t.v}</b></div>`).join('')}</div></div>`:'<div class="empty">Sem dados no período.</div>'}</div>
+  <div class="dc"><h3>Taxa de conclusão</h3><div class="donut"><div class="ring">${donutSVG([{v:c,c:'#16a34a'},{v:a,c:'#dc2626'},{v:p,c:'#f59e0b'}],tot,pct+'%')}</div><div class="leg"><div><i style="background:#16a34a"></i>Concluídos · <b>${c}</b></div><div><i style="background:#f59e0b"></i>Pendentes · <b>${p}</b></div><div><i style="background:#dc2626"></i>Sem conclusão · <b>${a}</b></div></div></div></div>
+  <div class="dc"><h3>Categorias (recorrentes)</h3>${hbars(porCat,'Defina categorias nos recorrentes.')}</div>
+  <div class="dc"><h3>Mais frequentes</h3>${hbars(porTit,'Sem dados.')}</div>
+  <div class="dc"><h3>${PER=='ano'?'Compromissos por mês':'Compromissos por dia'}</h3>${colsChart(tl,tv)}</div>
+  <div class="dc"><h3>Por dia da semana</h3>${colsChart(nomes,sem)}</div>
+  <div class="dc" style="grid-column:1/-1"><h3>Próximos 7 dias (pendentes)</h3>${prox.length?prox.map(i=>`<div class="mini2"><b>${toBR(i.data).slice(0,5)} ${i.hora}</b><span>${i.rec?'🔁 ':''}${esc(i.titulo)} <small style="color:#64748b">· ${esc(i.tipo)}${i.cat?' · '+esc(i.cat):''}</small></span></div>`).join(''):'<div class="empty">Nada pendente nos próximos 7 dias 🎉</div>'}</div>
+ </div>
+ <div class="note" style="text-align:center">“Sem conclusão” = compromisso que já passou e não foi marcado com ✅.</div>`}
+document.querySelectorAll('#perBar button').forEach(b=>b.onclick=()=>{PER=b.dataset.p;document.querySelectorAll('#perBar button').forEach(x=>x.classList.toggle('on',x==b));renderD()});
 fillSel();
 if(DEMO){$('out').classList.add('hide');load()}
 else if(TOKEN){load()}
