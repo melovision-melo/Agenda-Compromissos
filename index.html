@@ -91,7 +91,24 @@ dialog form{display:grid;gap:10px}dialog::backdrop{background:#0007}
 </form></dialog>
 
 <script>
-const API='https://script.google.com/macros/s/AKfycbzJkfAjxtudsv6-w82HDaVfdkPJYVxfoSzWzIhoRMVeFFNyHT_fOqrvI-6gL0CiWuSQ/exec';
+const API='https://script.google.com/macros/s/AKfycbwX29XKbPO0L9RUYmzcH-eXSqO230UFENGTt8pRtdoBE66z9dbTlrJVqtoOMaznuIjB/exec';
+const DEMO=API.indexOf('COLE_AQUI')>=0; // sem URL do Apps Script: modo demonstração (salva só neste navegador)
+const LS={g:()=>JSON.parse(localStorage.getItem('demo')||'{"agenda":[],"rec":[],"concl":[],"listas":{"tipos":[],"cats":[]}}'),s:o=>localStorage.setItem('demo',JSON.stringify(o))};
+function mock(b){const o=LS.g();
+ if(!b)return o;
+ const arr=b.aba==='rec'?o.rec:o.agenda;
+ if(b.acao==='concluir'){if(!o.concl.includes(b.key))o.concl.push(b.key)}
+ else if(b.acao==='reabrir'){o.concl=o.concl.filter(k=>k!==b.key)}
+ else if(b.acao==='lista'){const L=o.listas[b.lista];if(b.op==='add'){if(!L.includes(b.valor))L.push(b.valor)}else o.listas[b.lista]=L.filter(x=>x!==b.valor)}
+ else if(b.acao==='excluir'){const i=arr.findIndex(x=>x.linha==b.linha);if(i>=0)arr.splice(i,1)}
+ else{const x={...b};delete x.acao;delete x.aba;
+  if(b.acao==='editar'){const i=arr.findIndex(y=>y.linha==b.linha);if(i>=0)arr[i]=x}
+  else{x.linha=Date.now();arr.push(x)}}
+ LS.s(o);return {ok:true}}
+async function apiGet(){if(DEMO)return mock();const r=await fetch(API);return await r.json()}
+async function apiPost(b){if(DEMO)return mock(b);
+ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)});
+ const j=await r.json();if(!j||!j.ok)throw new Error('resposta inválida');return j}
 let TIPOS=['Reunião','Médico','Dentista','Aula','Pessoal','Conta','Outro'],CATS=['Compras','Restaurante','Combustível','Escola','Moradia','Saúde','Lazer','Outros'];
 let DATA=[],REC=[],DONE=new Set(),view='dia',tab='A',sel=iso(new Date()),cur=new Date(),editing=null,editingR=null,MAP={};
 const $=id=>document.getElementById(id);
@@ -133,16 +150,7 @@ function calendar(){
   h+=`<div class="d ${s==hoje()?'hoje':''} ${s==sel?'sel':''} ${itens(s).length?'tem':''}" data-s="${s}">${d}</div>`}
  $('cal').innerHTML=h;
  document.querySelectorAll('.d[data-s]').forEach(el=>el.onclick=()=>{sel=el.dataset.s;view='dia';setTab();render()})}
-function setTab(){document.addEventListener('click',async ev=>{const b=ev.target.closest('button.mini');if(!b)return;
- const l=b.dataset.l,op=b.dataset.op;
- if(op=='add'){const v=(prompt(l=='tipos'?'Novo tipo:':'Nova categoria:')||'').trim();if(!v)return;
-  const L=l=='tipos'?TIPOS:CATS;if(!L.includes(v))L.push(v);fillSel();
-  if(l=='tipos'){const t=b.parentNode.querySelector('select');t.value=v}else $('rc').value=v;
-  fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao:'lista',lista:l,op:'add',valor:v})})}
- else{const sel=$(l),v=sel.value,lista=l=='rc'?'cats':'tipos';if(!v||!confirm('Remover "'+v+'" da lista? (os registros antigos não mudam)'))return;
-  const L=lista=='tipos'?TIPOS:CATS;L.splice(L.indexOf(v),1);fillSel();
-  fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao:'lista',lista:lista,op:'del',valor:v})})}});
-document.querySelectorAll('.bar button').forEach(b=>b.classList.toggle('on',b.dataset.v==view))}
+function setTab(){document.querySelectorAll('.bar button').forEach(b=>b.classList.toggle('on',b.dataset.v==view))}
 const COR={Reunião:'#2563eb',Médico:'#dc2626',Dentista:'#0891b2',Aula:'#16a34a',Pessoal:'#9333ea',Conta:'#f59e0b',Outro:'#94a3b8'};
 const cor=t=>COR[t]||'hsl('+([...t].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360)+',60%,45%)';
 function fillSel(){const o=l=>l.map(x=>`<option>${esc(x)}</option>`).join('');
@@ -165,16 +173,16 @@ function render(){
 function renderR(){
  $('listR').innerHTML=REC.length?REC.map(r=>{const f=String(r.freq).toLowerCase();
   const quando=f.startsWith('men')?'Todo dia '+r.dia:f.startsWith('sem')?'Toda '+['domingo','segunda','terça','quarta','quinta','sexta','sábado'][r.dia]:f.startsWith('anu')?'Todo ano em '+r.dia:'Todo dia';
-  return `<div class="card ${r.tipo}"><div class="h">${r.hora}</div><div class="m"><div class="t">🔁 ${esc(r.titulo)}<span class="badge">${esc(r.tipo)}</span>${r.cat?'<span class="badge cat">'+esc(r.cat)+'</span>':''}</div><div class="n">${quando}${r.obs?' · '+esc(r.obs):''}</div></div>
+  return `<div class="card" style="border-color:${cor(r.tipo)}"><div class="h">${r.hora}</div><div class="m"><div class="t">🔁 ${esc(r.titulo)}<span class="badge">${esc(r.tipo)}</span>${r.cat?'<span class="badge cat">'+esc(r.cat)+'</span>':''}</div><div class="n">${quando}${r.obs?' · '+esc(r.obs):''}</div></div>
   <button data-a="edR" data-l="${r.linha}">✏️</button><button data-a="delR" data-l="${r.linha}">🗑️</button></div>`}).join(''):'<div class="empty">Nenhum recorrente ainda. Toque em + para criar.</div>'}
 
 async function load(){
- try{$('st').textContent='Sincronizando...';const j=await (await fetch(API)).json();
+ try{$('st').textContent='Sincronizando...';const j=await apiGet();
   DATA=j.agenda.map(e=>({...e,data:toISO(e.data),hora:hh(e.hora)}));
   REC=j.rec.map(r=>({...r,hora:hh(r.hora)}));DONE=new Set(j.concl);if(j.listas){if(j.listas.tipos.length)TIPOS=j.listas.tipos;if(j.listas.cats.length)CATS=j.listas.cats}fillSel();
-  $('st').textContent='✅ Conectado à planilha · '+DATA.length+' compromissos · '+REC.length+' recorrentes'}
- catch(e){$('st').textContent='⚠️ Sem conexão com a planilha'}render()}
-async function post(b){$('st').textContent='Salvando...';try{await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)})}catch(e){alert('Erro ao salvar')}await load()}
+  $('st').textContent=(DEMO?'🧪 MODO DEMONSTRAÇÃO (sem planilha) · ':'✅ Conectado à planilha · ')+DATA.length+' compromissos · '+REC.length+' recorrentes'}
+ catch(e){$('st').textContent='⚠️ Sem conexão com a planilha: '+e.message}render()}
+async function post(b){$('st').textContent='Salvando...';try{await apiPost(b)}catch(e){alert('Não consegui salvar na planilha ('+e.message+'). Confira se a implantação do Apps Script está como "Qualquer pessoa" e na versão mais nova.')}await load()}
 
 // agenda
 function openForm(e){editing=e?e.linha:null;$('dt').textContent=e?'Editar compromisso':'Novo compromisso';
@@ -226,5 +234,14 @@ setInterval(()=>{if(!('Notification' in window)||Notification.permission!='grant
   if(falta>2||falta<-72)return;
   if(Date.now()-(ultimo[i.key]||0)<30*60000)return;ultimo[i.key]=Date.now();
   new Notification('⏰ '+i.titulo,{body:toBR(s)+' às '+i.hora+(falta<0?' (atrasado)':' · em '+Math.round(falta*60)+' min')+' — abra o app e conclua'})}))},60000);
+document.addEventListener('click',async ev=>{const b=ev.target.closest('button.mini');if(!b)return;
+ const l=b.dataset.l,op=b.dataset.op;
+ if(op=='add'){const v=(prompt(l=='tipos'?'Novo tipo:':'Nova categoria:')||'').trim();if(!v)return;
+  const L=l=='tipos'?TIPOS:CATS;if(!L.includes(v))L.push(v);fillSel();
+  if(l=='tipos'){const t=b.parentNode.querySelector('select');t.value=v}else $('rc').value=v;
+  apiPost({acao:'lista',lista:l,op:'add',valor:v}).catch(()=>{})}
+ else{const sel=$(l),v=sel.value,lista=l=='rc'?'cats':'tipos';if(!v||!confirm('Remover "'+v+'" da lista? (os registros antigos não mudam)'))return;
+  const L=lista=='tipos'?TIPOS:CATS;L.splice(L.indexOf(v),1);fillSel();
+  apiPost({acao:'lista',lista:lista,op:'del',valor:v}).catch(()=>{})}});
 fillSel();load();
 </script></body></html>
