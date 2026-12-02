@@ -7,7 +7,10 @@
 header{background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;padding:18px 16px}
 .top{max-width:1000px;margin:auto;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
 h1{margin:0;font-size:1.25rem}#clock{font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
-#dateTxt{opacity:.9;text-transform:capitalize}
+#dateTxt{opacity:.9;text-transform:capitalize}#st{font-size:.8rem;opacity:.85}
+.main-tabs{max-width:1000px;margin:12px auto 0;padding:0 14px;display:flex;gap:8px}
+.main-tabs button{flex:1;border:0;padding:12px;border-radius:12px;background:#dbe4f5;color:#1e40af;font-weight:700;cursor:pointer;font-size:1rem}
+.main-tabs button.on{background:var(--p);color:#fff}
 main{max-width:1000px;margin:auto;padding:14px;display:grid;gap:14px;grid-template-columns:320px 1fr}
 @media(max-width:760px){main{grid-template-columns:1fr}}
 .box{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 4px #0001}
@@ -21,57 +24,101 @@ main{max-width:1000px;margin:auto;padding:14px;display:grid;gap:14px;grid-templa
 .d.out{color:#cbd5e1}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .bar button,.btn{border:0;padding:9px 14px;border-radius:20px;background:#e0e7ff;color:#1e40af;font-weight:600;cursor:pointer}
-.bar button.on,.btn.p{background:var(--p);color:#fff}.btn.r{background:#fee2e2;color:#b91c1c}
+.bar button.on,.btn.p{background:var(--p);color:#fff}
 input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
 .search{margin-bottom:10px}
 h2{font-size:.95rem;color:#475569;margin:14px 0 6px;text-transform:capitalize}
-.card{display:flex;gap:12px;padding:10px 12px;border-left:5px solid #94a3b8;background:#f8fafc;border-radius:10px;margin-bottom:8px;align-items:center}
+.card{display:flex;gap:10px;padding:10px 12px;border-left:5px solid #94a3b8;background:#f8fafc;border-radius:10px;margin-bottom:8px;align-items:center}
 .card .h{font-weight:700;color:var(--p);min-width:48px}.card .m{flex:1}.card .t{font-weight:600}.card .n{font-size:.82rem;color:#64748b}
+.card.feito{opacity:.55}.card.feito .t{text-decoration:line-through}
 .badge{font-size:.68rem;padding:2px 8px;border-radius:10px;background:#e2e8f0;margin-left:6px}
 .card button{border:0;background:none;cursor:pointer;font-size:1.1rem;padding:6px}
-.Reunião{border-color:#2563eb}.Médico{border-color:#dc2626}.Dentista{border-color:#0891b2}.Aula{border-color:#16a34a}.Pessoal{border-color:#9333ea}.Outro{border-color:#94a3b8}
+.Reunião{border-color:#2563eb}.Médico{border-color:#dc2626}.Dentista{border-color:#0891b2}.Aula{border-color:#16a34a}.Pessoal{border-color:#9333ea}.Conta{border-color:#f59e0b}.Outro{border-color:#94a3b8}
 .empty{text-align:center;color:#94a3b8;padding:24px}
 dialog{border:0;border-radius:14px;padding:18px;width:min(420px,92vw);box-shadow:0 10px 40px #0005}
 dialog form{display:grid;gap:10px}dialog::backdrop{background:#0007}
 .fab{position:fixed;right:18px;bottom:18px;width:56px;height:56px;border-radius:50%;border:0;background:var(--p);color:#fff;font-size:2rem;box-shadow:0 4px 14px #0004;cursor:pointer}
-#st{font-size:.8rem;opacity:.85}
+.hide{display:none!important}.note{font-size:.8rem;color:#64748b;margin-top:8px}
 </style></head><body>
 <header><div class="top">
- <div><h1>📅 Meus Compromissos</h1><div id="st">Conectando...</div></div>
+ <div><h1>📅 Meus Compromissos</h1><div id="st">Conectando...</div><button class="btn" id="bell" style="margin-top:6px;padding:5px 10px;font-size:.8rem">🔔 Ativar avisos neste aparelho</button></div>
  <div style="text-align:right"><div id="clock">00:00:00</div><div id="dateTxt"></div></div>
 </div></header>
-<main>
+<div class="main-tabs"><button id="tA" class="on">📅 Agenda</button><button id="tR">🔁 Recorrentes</button></div>
+
+<main id="vA">
  <section class="box"><div class="cal-h"><button id="pm">‹</button><span id="mes"></span><button id="nm">›</button></div>
   <div class="grid" id="cal"></div>
-  <div style="margin-top:10px;text-align:center"><button class="btn" id="hojeBtn">Ir para hoje</button></div></section>
+  <div style="margin-top:10px;text-align:center"><button class="btn" id="hojeBtn">Ir para hoje</button></div>
+  <div class="note">🔁 compromissos recorrentes aparecem aqui também.</div></section>
  <section class="box">
   <div class="bar"><button data-v="dia" class="on">Dia selecionado</button><button data-v="prox">Próximos</button><button data-v="hist">Histórico</button></div>
   <input class="search" id="q" type="search" placeholder="🔍 Buscar...">
   <div id="list"></div></section>
 </main>
-<button class="fab" id="add" title="Novo compromisso">+</button>
+
+<main id="vR" class="hide" style="grid-template-columns:1fr">
+ <section class="box"><h3 style="margin-top:0">🔁 Compromissos recorrentes</h3>
+  <div class="note" style="margin:0 0 10px">Ex.: condomínio todo dia 10, aula toda terça. Eles se repetem sozinhos no calendário e geram aviso 2h antes, repetindo até você concluir.</div>
+  <div id="listR"></div></section>
+</main>
+<button class="fab" id="add" title="Novo">+</button>
+
 <dialog id="dlg"><form id="f" method="dialog">
  <h3 id="dt" style="margin:0">Novo compromisso</h3>
  <input type="date" id="fd" required><input type="time" id="fh" required>
  <input id="ft" placeholder="Título" required>
- <select id="fy"><option>Reunião</option><option>Médico</option><option>Dentista</option><option>Aula</option><option>Pessoal</option><option>Outro</option></select>
+ <select id="fy"><option>Reunião</option><option>Médico</option><option>Dentista</option><option>Aula</option><option>Pessoal</option><option>Conta</option><option>Outro</option></select>
  <textarea id="fo" rows="2" placeholder="Observações"></textarea>
  <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="cx">Cancelar</button><button class="btn p">Salvar</button></div>
 </form></dialog>
+
+<dialog id="dlgR"><form id="fR" method="dialog">
+ <h3 id="dtR" style="margin:0">Novo recorrente</h3>
+ <input id="rt" placeholder="Título (ex.: Pagar condomínio)" required>
+ <select id="ry"><option>Conta</option><option>Reunião</option><option>Médico</option><option>Dentista</option><option>Aula</option><option>Pessoal</option><option>Outro</option></select>
+ <select id="rf"><option value="Mensal">Todo mês</option><option value="Semanal">Toda semana</option><option value="Anual">Todo ano</option><option value="Diária">Todo dia</option></select>
+ <div id="rdWrap"><input id="rd" type="number" min="1" max="31" placeholder="Dia do mês (1 a 31)"></div>
+ <div id="rwWrap" class="hide"><select id="rw"><option value="0">Domingo</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option></select></div>
+ <div id="raWrap" class="hide"><input id="ra" placeholder="Dia/mês (ex.: 25/12)"></div>
+ <input type="time" id="rh" value="09:00" required>
+ <input type="date" id="ri" title="Começa em (opcional)">
+ <textarea id="ro" rows="2" placeholder="Observações"></textarea>
+ <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="cxR">Cancelar</button><button class="btn p">Salvar</button></div>
+</form></dialog>
+
 <script>
-const API='https://script.google.com/macros/s/AKfycbyF7pPoCdfdM-A-ZoI8-Cruzg36tXHDy_UNdn1LA0KJoRBVmJ5E6MiIYmVRUV-vUrs3/exec';
-let DATA=[],view='dia',sel=iso(new Date()),cur=new Date(),editing=null;
+const API='https://script.google.com/macros/s/AKfycbxFx-d1fV_bExUX0LI7V9vosYciQUZ8Weoe5yQc8vgNdyFVaBd9-FPWr0QUcK31u_BH/exec';
+let DATA=[],REC=[],DONE=new Set(),view='dia',tab='A',sel=iso(new Date()),cur=new Date(),editing=null,editingR=null,MAP={};
 const $=id=>document.getElementById(id);
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const hoje=()=>iso(new Date());
+const toBR=s=>{const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:s};
+const toISO=s=>{const m=String(s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):String(s).slice(0,10)};
 const fmt=s=>new Date(s+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function tick(){const n=new Date();$('clock').textContent=n.toLocaleTimeString('pt-BR');$('dateTxt').textContent=n.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}
 setInterval(tick,1000);tick();
-const toBR=s=>{const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:s};
-function norm(e){ // planilha usa dd/mm/aaaa; internamente uso aaaa-mm-dd para ordenar
- let d=String(e.data).trim(),m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
- if(m)d=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
- e.data=d;let t=String(e.hora).match(/(\d{1,2}):(\d{2})/);e.hora=t?t[1].padStart(2,'0')+':'+t[2]:e.hora;return e}
+const hh=h=>{const t=String(h).match(/(\d{1,2}):(\d{2})/);return t?t[1].padStart(2,'0')+':'+t[2]:h};
+
+// recorrência
+function ocorre(r,s){
+ const [y,m,d]=s.split('-').map(Number);
+ if(r.inicio&&s<toISO(r.inicio))return false;
+ const f=String(r.freq).toLowerCase();
+ if(f.startsWith('di'))return true;
+ if(f.startsWith('sem'))return new Date(y,m-1,d).getDay()===Number(r.dia);
+ if(f.startsWith('men'))return d===Math.min(Number(r.dia),new Date(y,m,0).getDate());
+ if(f.startsWith('anu')){const t=String(r.dia).split('/');return d===+t[0]&&m===+t[1]}
+ return false}
+function itens(s){
+ const br=toBR(s);
+ const a=DATA.filter(e=>e.data==s).map(e=>({...e,rec:false,key:'a|'+br+'|'+e.hora+'|'+e.titulo}));
+ const r=REC.filter(x=>ocorre(x,s)).map(x=>({...x,data:s,rec:true,key:'r|'+x.titulo+'|'+br}));
+ const all=a.concat(r).sort((x,y)=>x.hora.localeCompare(y.hora));
+ all.forEach(i=>{i.feito=DONE.has(i.key);MAP[i.key]=i});return all}
+const addDias=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+
 function calendar(){
  const y=cur.getFullYear(),m=cur.getMonth();
  $('mes').textContent=cur.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
@@ -79,35 +126,88 @@ function calendar(){
  const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();
  for(let i=first-1;i>=0;i--)h+='<div class="d out">'+(prev-i)+'</div>';
  for(let d=1;d<=days;d++){const s=iso(new Date(y,m,d));
-  h+=`<div class="d ${s==hoje()?'hoje':''} ${s==sel?'sel':''} ${DATA.some(e=>e.data==s)?'tem':''}" data-s="${s}">${d}</div>`}
+  h+=`<div class="d ${s==hoje()?'hoje':''} ${s==sel?'sel':''} ${itens(s).length?'tem':''}" data-s="${s}">${d}</div>`}
  $('cal').innerHTML=h;
  document.querySelectorAll('.d[data-s]').forEach(el=>el.onclick=()=>{sel=el.dataset.s;view='dia';setTab();render()})}
 function setTab(){document.querySelectorAll('.bar button').forEach(b=>b.classList.toggle('on',b.dataset.v==view))}
+function card(e){const k=encodeURIComponent(e.key);
+ return `<div class="card ${e.tipo} ${e.feito?'feito':''}"><div class="h">${e.hora}</div><div class="m"><div class="t">${e.rec?'🔁 ':''}${esc(e.titulo)}<span class="badge">${e.tipo}</span></div>${e.obs?'<div class="n">'+esc(e.obs)+'</div>':''}</div>
+ <button data-a="ok" data-k="${k}" title="${e.feito?'Reabrir':'Concluir'}">${e.feito?'↩️':'✅'}</button>
+ <button data-a="ed" data-k="${k}" title="Editar">✏️</button><button data-a="del" data-k="${k}" title="Excluir">🗑️</button></div>`}
 function render(){
- const q=$('q').value.toLowerCase();
- let l=DATA.filter(e=>(e.titulo+e.tipo+(e.obs||'')).toLowerCase().includes(q));
- if(view=='dia')l=l.filter(e=>e.data==sel);else if(view=='prox')l=l.filter(e=>e.data>=hoje());else l=l.filter(e=>e.data<hoje());
- l.sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));if(view=='hist')l.reverse();
- let h=view=='dia'?'<h2>'+fmt(sel)+'</h2>':'',last='';
- l.forEach(e=>{if(view!='dia'&&e.data!=last){h+='<h2>'+fmt(e.data)+'</h2>';last=e.data}
-  h+=`<div class="card ${e.tipo}"><div class="h">${e.hora}</div><div class="m"><div class="t">${esc(e.titulo)}<span class="badge">${e.tipo}</span></div>${e.obs?'<div class="n">'+esc(e.obs)+'</div>':''}</div><button onclick="edit(${e.linha})" title="Editar">✏️</button><button onclick="del(${e.linha})" title="Excluir">🗑️</button></div>`});
- $('list').innerHTML=h+(l.length?'':'<div class="empty">Nenhum compromisso aqui.</div>');calendar()}
-const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const q=$('q').value.toLowerCase();MAP={};
+ let dias=[];
+ if(view=='dia')dias=[sel];
+ else if(view=='prox'){for(let i=0;i<=60;i++)dias.push(addDias(hoje(),i))}
+ else{const s=new Set(DATA.filter(e=>e.data<hoje()).map(e=>e.data));for(let i=1;i<=90;i++)s.add(addDias(hoje(),-i));dias=[...s].filter(x=>x<hoje()).sort().reverse()}
+ let h='',any=false;
+ dias.forEach(s=>{const l=itens(s).filter(e=>(e.titulo+e.tipo+(e.obs||'')).toLowerCase().includes(q));
+  if(view!='dia'&&!l.length)return;if(l.length)any=true;h+='<h2>'+fmt(s)+'</h2>'+l.map(card).join('')});
+ $('list').innerHTML=h+(any?'':'<div class="empty">Nenhum compromisso aqui.</div>');
+ calendar();renderR()}
+function renderR(){
+ $('listR').innerHTML=REC.length?REC.map(r=>{const f=String(r.freq).toLowerCase();
+  const quando=f.startsWith('men')?'Todo dia '+r.dia:f.startsWith('sem')?'Toda '+['domingo','segunda','terça','quarta','quinta','sexta','sábado'][r.dia]:f.startsWith('anu')?'Todo ano em '+r.dia:'Todo dia';
+  return `<div class="card ${r.tipo}"><div class="h">${r.hora}</div><div class="m"><div class="t">🔁 ${esc(r.titulo)}<span class="badge">${r.tipo}</span></div><div class="n">${quando}${r.obs?' · '+esc(r.obs):''}</div></div>
+  <button data-a="edR" data-l="${r.linha}">✏️</button><button data-a="delR" data-l="${r.linha}">🗑️</button></div>`}).join(''):'<div class="empty">Nenhum recorrente ainda. Toque em + para criar.</div>'}
+
 async function load(){
- try{$('st').textContent='Sincronizando...';DATA=(await (await fetch(API)).json()).map(norm);$('st').textContent='✅ Conectado à planilha · '+DATA.length+' compromissos'}
+ try{$('st').textContent='Sincronizando...';const j=await (await fetch(API)).json();
+  DATA=j.agenda.map(e=>({...e,data:toISO(e.data),hora:hh(e.hora)}));
+  REC=j.rec.map(r=>({...r,hora:hh(r.hora)}));DONE=new Set(j.concl);
+  $('st').textContent='✅ Conectado à planilha · '+DATA.length+' compromissos · '+REC.length+' recorrentes'}
  catch(e){$('st').textContent='⚠️ Sem conexão com a planilha'}render()}
 async function post(b){$('st').textContent='Salvando...';try{await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)})}catch(e){alert('Erro ao salvar')}await load()}
+
+// agenda
 function openForm(e){editing=e?e.linha:null;$('dt').textContent=e?'Editar compromisso':'Novo compromisso';
  $('fd').value=e?e.data:sel;$('fh').value=e?e.hora:'';$('ft').value=e?e.titulo:'';$('fy').value=e?e.tipo:'Reunião';$('fo').value=e?e.obs:'';$('dlg').showModal()}
-window.edit=l=>openForm(DATA.find(e=>e.linha==l));
-window.del=async l=>{if(confirm('Excluir este compromisso?'))await post({acao:'excluir',linha:l})};
-$('add').onclick=()=>openForm();$('cx').onclick=()=>$('dlg').close();
+$('cx').onclick=()=>$('dlg').close();
 $('f').onsubmit=async ev=>{ev.preventDefault();$('dlg').close();
  await post({acao:editing?'editar':'criar',linha:editing,data:toBR($('fd').value),hora:$('fh').value,titulo:$('ft').value,tipo:$('fy').value,obs:$('fo').value})};
+// recorrente
+function freqUI(){const f=$('rf').value;$('rdWrap').classList.toggle('hide',f!='Mensal');$('rwWrap').classList.toggle('hide',f!='Semanal');$('raWrap').classList.toggle('hide',f!='Anual')}
+$('rf').onchange=freqUI;
+function openR(r){editingR=r?r.linha:null;$('dtR').textContent=r?'Editar recorrente':'Novo recorrente';
+ $('rt').value=r?r.titulo:'';$('ry').value=r?r.tipo:'Conta';$('rf').value=r?r.freq:'Mensal';freqUI();
+ $('rd').value=r&&r.freq=='Mensal'?r.dia:'';$('rw').value=r&&r.freq=='Semanal'?r.dia:'1';$('ra').value=r&&r.freq=='Anual'?r.dia:'';
+ $('rh').value=r?r.hora:'09:00';$('ri').value=r&&r.inicio?toISO(r.inicio):'';$('ro').value=r?r.obs:'';$('dlgR').showModal()}
+$('cxR').onclick=()=>$('dlgR').close();
+$('fR').onsubmit=async ev=>{ev.preventDefault();const f=$('rf').value;
+ const dia=f=='Mensal'?$('rd').value:f=='Semanal'?$('rw').value:f=='Anual'?$('ra').value:'';
+ if((f=='Mensal'&&!dia)||(f=='Anual'&&!/^\d{1,2}\/\d{1,2}$/.test(dia))){alert('Preencha o dia corretamente.');return}
+ $('dlgR').close();
+ await post({aba:'rec',acao:editingR?'editar':'criar',linha:editingR,titulo:$('rt').value,tipo:$('ry').value,freq:f,dia:dia,hora:$('rh').value,inicio:$('ri').value?toBR($('ri').value):'',obs:$('ro').value})};
+
+document.addEventListener('click',async ev=>{
+ const b=ev.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a=='edR')return openR(REC.find(r=>r.linha==b.dataset.l));
+ if(a=='delR'){if(confirm('Excluir este recorrente?'))await post({aba:'rec',acao:'excluir',linha:b.dataset.l});return}
+ const it=MAP[decodeURIComponent(b.dataset.k)];if(!it)return;
+ if(a=='ok')return post({acao:it.feito?'reabrir':'concluir',key:it.key});
+ if(a=='ed')return it.rec?openR(REC.find(r=>r.linha==it.linha)):openForm(it);
+ if(a=='del'){if(it.rec){alert('Este é recorrente. Para parar de repetir, exclua na aba Recorrentes.');return}
+  if(confirm('Excluir este compromisso?'))await post({acao:'excluir',linha:it.linha})}});
 document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{view=b.dataset.v;setTab();render()});
+$('add').onclick=()=>tab=='A'?openForm():openR();
+function setMain(t){tab=t;$('vA').classList.toggle('hide',t!='A');$('vR').classList.toggle('hide',t!='R');$('tA').classList.toggle('on',t=='A');$('tR').classList.toggle('on',t=='R')}
+$('tA').onclick=()=>setMain('A');$('tR').onclick=()=>setMain('R');
 $('q').oninput=render;
 $('pm').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);calendar()};
 $('nm').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);calendar()};
 $('hojeBtn').onclick=()=>{cur=new Date();sel=hoje();view='dia';setTab();render()};
+
+// avisos no aparelho (com o app aberto): 2h antes, repete a cada 30 min até concluir
+$('bell').onclick=async()=>{if(!('Notification' in window))return alert('Este navegador não suporta avisos.');
+ const p=await Notification.requestPermission();$('bell').textContent=p=='granted'?'🔔 Avisos ativos':'🔕 Avisos bloqueados'};
+if('Notification' in window&&Notification.permission=='granted')$('bell').textContent='🔔 Avisos ativos';
+const ultimo={};
+setInterval(()=>{if(!('Notification' in window)||Notification.permission!='granted')return;
+ const n=new Date();[addDias(hoje(),-1),hoje(),addDias(hoje(),1)].forEach(s=>itens(s).forEach(i=>{
+  if(i.feito)return;const [h,m]=i.hora.split(':').map(Number),[y,mo,d]=s.split('-').map(Number);
+  const falta=(new Date(y,mo-1,d,h,m)-n)/3600000;
+  if(falta>2||falta<-72)return;
+  if(Date.now()-(ultimo[i.key]||0)<30*60000)return;ultimo[i.key]=Date.now();
+  new Notification('⏰ '+i.titulo,{body:toBR(s)+' às '+i.hora+(falta<0?' (atrasado)':' · em '+Math.round(falta*60)+' min')+' — abra o app e conclua'})}))},60000);
 load();
 </script></body></html>
