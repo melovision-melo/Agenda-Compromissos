@@ -38,6 +38,8 @@ h2{font-size:.95rem;color:#475569;margin:14px 0 6px;text-transform:capitalize}
 dialog{border:0;border-radius:14px;padding:18px;width:min(420px,92vw);box-shadow:0 10px 40px #0005}
 dialog form{display:grid;gap:10px}dialog::backdrop{background:#0007}
 .fab{position:fixed;right:18px;bottom:18px;width:56px;height:56px;border-radius:50%;border:0;background:var(--p);color:#fff;font-size:2rem;box-shadow:0 4px 14px #0004;cursor:pointer}
+.sel{display:flex;gap:6px}.mini{border:0;background:#e0e7ff;color:#1e40af;border-radius:8px;width:40px;font-size:1.1rem;font-weight:700;cursor:pointer}
+.cat{background:#fef3c7;color:#92400e}
 .hide{display:none!important}.note{font-size:.8rem;color:#64748b;margin-top:8px}
 </style></head><body>
 <header><div class="top">
@@ -68,7 +70,7 @@ dialog form{display:grid;gap:10px}dialog::backdrop{background:#0007}
  <h3 id="dt" style="margin:0">Novo compromisso</h3>
  <input type="date" id="fd" required><input type="time" id="fh" required>
  <input id="ft" placeholder="Título" required>
- <select id="fy"><option>Reunião</option><option>Médico</option><option>Dentista</option><option>Aula</option><option>Pessoal</option><option>Conta</option><option>Outro</option></select>
+ <div class="sel"><select id="fy"></select><button type="button" class="mini" data-l="tipos" data-op="add" title="Novo tipo">＋</button><button type="button" class="mini" data-l="fy" data-op="del" title="Remover tipo">−</button></div>
  <textarea id="fo" rows="2" placeholder="Observações"></textarea>
  <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="cx">Cancelar</button><button class="btn p">Salvar</button></div>
 </form></dialog>
@@ -76,7 +78,8 @@ dialog form{display:grid;gap:10px}dialog::backdrop{background:#0007}
 <dialog id="dlgR"><form id="fR" method="dialog">
  <h3 id="dtR" style="margin:0">Novo recorrente</h3>
  <input id="rt" placeholder="Título (ex.: Pagar condomínio)" required>
- <select id="ry"><option>Conta</option><option>Reunião</option><option>Médico</option><option>Dentista</option><option>Aula</option><option>Pessoal</option><option>Outro</option></select>
+ <div class="sel"><select id="ry"></select><button type="button" class="mini" data-l="tipos" data-op="add" title="Novo tipo">＋</button><button type="button" class="mini" data-l="ry" data-op="del" title="Remover tipo">−</button></div>
+ <div class="sel"><select id="rc"></select><button type="button" class="mini" data-l="cats" data-op="add" title="Nova categoria">＋</button><button type="button" class="mini" data-l="rc" data-op="del" title="Remover categoria">−</button></div>
  <select id="rf"><option value="Mensal">Todo mês</option><option value="Semanal">Toda semana</option><option value="Anual">Todo ano</option><option value="Diária">Todo dia</option></select>
  <div id="rdWrap"><input id="rd" type="number" min="1" max="31" placeholder="Dia do mês (1 a 31)"></div>
  <div id="rwWrap" class="hide"><select id="rw"><option value="0">Domingo</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option></select></div>
@@ -88,7 +91,8 @@ dialog form{display:grid;gap:10px}dialog::backdrop{background:#0007}
 </form></dialog>
 
 <script>
-const API='https://script.google.com/macros/s/AKfycbxFx-d1fV_bExUX0LI7V9vosYciQUZ8Weoe5yQc8vgNdyFVaBd9-FPWr0QUcK31u_BH/exec';
+const API='https://script.google.com/macros/s/AKfycbzJkfAjxtudsv6-w82HDaVfdkPJYVxfoSzWzIhoRMVeFFNyHT_fOqrvI-6gL0CiWuSQ/exec';
+let TIPOS=['Reunião','Médico','Dentista','Aula','Pessoal','Conta','Outro'],CATS=['Compras','Restaurante','Combustível','Escola','Moradia','Saúde','Lazer','Outros'];
 let DATA=[],REC=[],DONE=new Set(),view='dia',tab='A',sel=iso(new Date()),cur=new Date(),editing=null,editingR=null,MAP={};
 const $=id=>document.getElementById(id);
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -129,9 +133,22 @@ function calendar(){
   h+=`<div class="d ${s==hoje()?'hoje':''} ${s==sel?'sel':''} ${itens(s).length?'tem':''}" data-s="${s}">${d}</div>`}
  $('cal').innerHTML=h;
  document.querySelectorAll('.d[data-s]').forEach(el=>el.onclick=()=>{sel=el.dataset.s;view='dia';setTab();render()})}
-function setTab(){document.querySelectorAll('.bar button').forEach(b=>b.classList.toggle('on',b.dataset.v==view))}
+function setTab(){document.addEventListener('click',async ev=>{const b=ev.target.closest('button.mini');if(!b)return;
+ const l=b.dataset.l,op=b.dataset.op;
+ if(op=='add'){const v=(prompt(l=='tipos'?'Novo tipo:':'Nova categoria:')||'').trim();if(!v)return;
+  const L=l=='tipos'?TIPOS:CATS;if(!L.includes(v))L.push(v);fillSel();
+  if(l=='tipos'){const t=b.parentNode.querySelector('select');t.value=v}else $('rc').value=v;
+  fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao:'lista',lista:l,op:'add',valor:v})})}
+ else{const sel=$(l),v=sel.value,lista=l=='rc'?'cats':'tipos';if(!v||!confirm('Remover "'+v+'" da lista? (os registros antigos não mudam)'))return;
+  const L=lista=='tipos'?TIPOS:CATS;L.splice(L.indexOf(v),1);fillSel();
+  fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao:'lista',lista:lista,op:'del',valor:v})})}});
+document.querySelectorAll('.bar button').forEach(b=>b.classList.toggle('on',b.dataset.v==view))}
+const COR={Reunião:'#2563eb',Médico:'#dc2626',Dentista:'#0891b2',Aula:'#16a34a',Pessoal:'#9333ea',Conta:'#f59e0b',Outro:'#94a3b8'};
+const cor=t=>COR[t]||'hsl('+([...t].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360)+',60%,45%)';
+function fillSel(){const o=l=>l.map(x=>`<option>${esc(x)}</option>`).join('');
+ [['fy',TIPOS],['ry',TIPOS],['rc',CATS]].forEach(([id,l])=>{const el=$(id),v=el.value;el.innerHTML=o(l);if(l.includes(v))el.value=v})}
 function card(e){const k=encodeURIComponent(e.key);
- return `<div class="card ${e.tipo} ${e.feito?'feito':''}"><div class="h">${e.hora}</div><div class="m"><div class="t">${e.rec?'🔁 ':''}${esc(e.titulo)}<span class="badge">${e.tipo}</span></div>${e.obs?'<div class="n">'+esc(e.obs)+'</div>':''}</div>
+ return `<div class="card ${e.feito?'feito':''}" style="border-color:${cor(e.tipo)}"><div class="h">${e.hora}</div><div class="m"><div class="t">${e.rec?'🔁 ':''}${esc(e.titulo)}<span class="badge">${esc(e.tipo)}</span>${e.cat?'<span class="badge cat">'+esc(e.cat)+'</span>':''}</div>${e.obs?'<div class="n">'+esc(e.obs)+'</div>':''}</div>
  <button data-a="ok" data-k="${k}" title="${e.feito?'Reabrir':'Concluir'}">${e.feito?'↩️':'✅'}</button>
  <button data-a="ed" data-k="${k}" title="Editar">✏️</button><button data-a="del" data-k="${k}" title="Excluir">🗑️</button></div>`}
 function render(){
@@ -148,20 +165,20 @@ function render(){
 function renderR(){
  $('listR').innerHTML=REC.length?REC.map(r=>{const f=String(r.freq).toLowerCase();
   const quando=f.startsWith('men')?'Todo dia '+r.dia:f.startsWith('sem')?'Toda '+['domingo','segunda','terça','quarta','quinta','sexta','sábado'][r.dia]:f.startsWith('anu')?'Todo ano em '+r.dia:'Todo dia';
-  return `<div class="card ${r.tipo}"><div class="h">${r.hora}</div><div class="m"><div class="t">🔁 ${esc(r.titulo)}<span class="badge">${r.tipo}</span></div><div class="n">${quando}${r.obs?' · '+esc(r.obs):''}</div></div>
+  return `<div class="card ${r.tipo}"><div class="h">${r.hora}</div><div class="m"><div class="t">🔁 ${esc(r.titulo)}<span class="badge">${esc(r.tipo)}</span>${r.cat?'<span class="badge cat">'+esc(r.cat)+'</span>':''}</div><div class="n">${quando}${r.obs?' · '+esc(r.obs):''}</div></div>
   <button data-a="edR" data-l="${r.linha}">✏️</button><button data-a="delR" data-l="${r.linha}">🗑️</button></div>`}).join(''):'<div class="empty">Nenhum recorrente ainda. Toque em + para criar.</div>'}
 
 async function load(){
  try{$('st').textContent='Sincronizando...';const j=await (await fetch(API)).json();
   DATA=j.agenda.map(e=>({...e,data:toISO(e.data),hora:hh(e.hora)}));
-  REC=j.rec.map(r=>({...r,hora:hh(r.hora)}));DONE=new Set(j.concl);
+  REC=j.rec.map(r=>({...r,hora:hh(r.hora)}));DONE=new Set(j.concl);if(j.listas){if(j.listas.tipos.length)TIPOS=j.listas.tipos;if(j.listas.cats.length)CATS=j.listas.cats}fillSel();
   $('st').textContent='✅ Conectado à planilha · '+DATA.length+' compromissos · '+REC.length+' recorrentes'}
  catch(e){$('st').textContent='⚠️ Sem conexão com a planilha'}render()}
 async function post(b){$('st').textContent='Salvando...';try{await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)})}catch(e){alert('Erro ao salvar')}await load()}
 
 // agenda
 function openForm(e){editing=e?e.linha:null;$('dt').textContent=e?'Editar compromisso':'Novo compromisso';
- $('fd').value=e?e.data:sel;$('fh').value=e?e.hora:'';$('ft').value=e?e.titulo:'';$('fy').value=e?e.tipo:'Reunião';$('fo').value=e?e.obs:'';$('dlg').showModal()}
+ $('fd').value=e?e.data:sel;$('fh').value=e?e.hora:'';$('ft').value=e?e.titulo:'';if(e&&!TIPOS.includes(e.tipo)){TIPOS.push(e.tipo);fillSel()}$('fy').value=e?e.tipo:'Reunião';$('fo').value=e?e.obs:'';$('dlg').showModal()}
 $('cx').onclick=()=>$('dlg').close();
 $('f').onsubmit=async ev=>{ev.preventDefault();$('dlg').close();
  await post({acao:editing?'editar':'criar',linha:editing,data:toBR($('fd').value),hora:$('fh').value,titulo:$('ft').value,tipo:$('fy').value,obs:$('fo').value})};
@@ -169,7 +186,7 @@ $('f').onsubmit=async ev=>{ev.preventDefault();$('dlg').close();
 function freqUI(){const f=$('rf').value;$('rdWrap').classList.toggle('hide',f!='Mensal');$('rwWrap').classList.toggle('hide',f!='Semanal');$('raWrap').classList.toggle('hide',f!='Anual')}
 $('rf').onchange=freqUI;
 function openR(r){editingR=r?r.linha:null;$('dtR').textContent=r?'Editar recorrente':'Novo recorrente';
- $('rt').value=r?r.titulo:'';$('ry').value=r?r.tipo:'Conta';$('rf').value=r?r.freq:'Mensal';freqUI();
+ $('rt').value=r?r.titulo:'';if(r&&!TIPOS.includes(r.tipo)){TIPOS.push(r.tipo)}if(r&&r.cat&&!CATS.includes(r.cat)){CATS.push(r.cat)}fillSel();$('ry').value=r?r.tipo:'Conta';$('rc').value=r&&r.cat?r.cat:CATS[0];$('rf').value=r?r.freq:'Mensal';freqUI();
  $('rd').value=r&&r.freq=='Mensal'?r.dia:'';$('rw').value=r&&r.freq=='Semanal'?r.dia:'1';$('ra').value=r&&r.freq=='Anual'?r.dia:'';
  $('rh').value=r?r.hora:'09:00';$('ri').value=r&&r.inicio?toISO(r.inicio):'';$('ro').value=r?r.obs:'';$('dlgR').showModal()}
 $('cxR').onclick=()=>$('dlgR').close();
@@ -177,7 +194,7 @@ $('fR').onsubmit=async ev=>{ev.preventDefault();const f=$('rf').value;
  const dia=f=='Mensal'?$('rd').value:f=='Semanal'?$('rw').value:f=='Anual'?$('ra').value:'';
  if((f=='Mensal'&&!dia)||(f=='Anual'&&!/^\d{1,2}\/\d{1,2}$/.test(dia))){alert('Preencha o dia corretamente.');return}
  $('dlgR').close();
- await post({aba:'rec',acao:editingR?'editar':'criar',linha:editingR,titulo:$('rt').value,tipo:$('ry').value,freq:f,dia:dia,hora:$('rh').value,inicio:$('ri').value?toBR($('ri').value):'',obs:$('ro').value})};
+ await post({aba:'rec',acao:editingR?'editar':'criar',linha:editingR,titulo:$('rt').value,tipo:$('ry').value,cat:$('rc').value,freq:f,dia:dia,hora:$('rh').value,inicio:$('ri').value?toBR($('ri').value):'',obs:$('ro').value})};
 
 document.addEventListener('click',async ev=>{
  const b=ev.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
@@ -209,5 +226,5 @@ setInterval(()=>{if(!('Notification' in window)||Notification.permission!='grant
   if(falta>2||falta<-72)return;
   if(Date.now()-(ultimo[i.key]||0)<30*60000)return;ultimo[i.key]=Date.now();
   new Notification('⏰ '+i.titulo,{body:toBR(s)+' às '+i.hora+(falta<0?' (atrasado)':' · em '+Math.round(falta*60)+' min')+' — abra o app e conclua'})}))},60000);
-load();
+fillSel();load();
 </script></body></html>
